@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CapitalPlus Simulador</title>
+
+<!-- Librería para generar PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+body {
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#eef3f8;
+}
+
+header {
+    background:linear-gradient(135deg,#003b73,#0094d9);
+    color:white;
+    text-align:center;
+    padding:35px;
+}
+
+header h1 {
+    margin:0;
+    font-size:38px;
+}
+
+.container {
+    max-width:1000px;
+    margin:30px auto;
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 5px 20px rgba(0,0,0,.12);
+}
+
+input {
+    width:100%;
+    padding:12px;
+    margin:8px 0 15px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:16px;
+}
+
+button {
+    width:100%;
+    padding:14px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#0077cc;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+
+button:hover {
+    background:#005fa3;
+}
+
+.whatsapp {
+    background:#25D366;
+}
+
+.pdf {
+    background:#d93025;
+}
+
+.resultados {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:15px;
+    margin-top:25px;
+}
+
+.card {
+    background:#f5f9ff;
+    padding:20px;
+    text-align:center;
+    border-radius:12px;
+}
+
+.valor {
+    font-size:24px;
+    color:#0077cc;
+    font-weight:bold;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:25px;
+}
+
+th {
+    background:#003b73;
+    color:white;
+}
+
+td,th {
+    padding:10px;
+    border:1px solid #ddd;
+    text-align:center;
+}
+
+footer {
+    text-align:center;
+    padding:20px;
+    color:#777;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+<h1>CapitalPlus</h1>
+
+<p>Simulador de crecimiento de capital al 13% anual</p>
+
+</header>
+
+
+<div class="container">
+
+
+<h2>Crear simulación</h2>
+
+
+<label>Monto inicial (MXN)</label>
+
+<input id="monto" type="number" value="100000">
+
+
+<label>Días de inversión</label>
+
+<input id="dias" type="number" value="365">
+
+
+<button onclick="calcular()">
+Calcular rendimiento
+</button>
+
+
+<button class="pdf" onclick="crearPDF()">
+Descargar PDF
+</button>
+
+
+<button class="whatsapp" onclick="whatsapp()">
+Compartir por WhatsApp
+</button>
+
+
+<div class="resultados">
+
+
+<div class="card">
+Capital inicial
+<div class="valor" id="inicial">$0</div>
+</div>
+
+
+<div class="card">
+Ganancia estimada
+<div class="valor" id="ganancia">$0</div>
+</div>
+
+
+<div class="card">
+Saldo final
+<div class="valor" id="final">$0</div>
+</div>
+
+
+<div class="card">
+Rendimiento anual
+<div class="valor">
+13%
+</div>
+</div>
+
+
+</div>
+
+
+<h2>Proyección diaria</h2>
+
+
+<table>
+
+<thead>
+
+<tr>
+<th>Día</th>
+<th>Fecha</th>
+<th>Saldo</th>
+<th>Ganancia diaria</th>
+</tr>
+
+</thead>
+
+
+<tbody id="tabla">
+
+</tbody>
+
+
+</table>
+
+
+</div>
+
+
+<footer>
+
+CapitalPlus Simulador - Estimación matemática
+
+</footer><script>
+
+let resultadoFinal = 0;
+let gananciaFinal = 0;
+let capitalInicial = 0;
+let diasTotales = 0;
+let fechaInicio = "";
+
+
+function formato(numero){
+
+return numero.toLocaleString("es-MX",
+{
+style:"currency",
+currency:"MXN"
+});
+
+}
+
+
+
+function fechaFormato(fecha){
+
+return fecha.toLocaleDateString("es-MX",
+{
+day:"2-digit",
+month:"2-digit",
+year:"numeric"
+});
+
+}
+
+
+
+function calcular(){
+
+capitalInicial =
+parseFloat(document.getElementById("monto").value);
+
+
+diasTotales =
+parseInt(document.getElementById("dias").value);
+
+
+
+let tasaDiaria = 0.13 / 365;
+
+
+let saldo = capitalInicial;
+
+
+let tabla = "";
+
+
+let fecha = new Date();
+
+
+fechaInicio = fechaFormato(fecha);
+
+
+
+for(let dia=1; dia<=diasTotales; dia++){
+
+
+let saldoAnterior = saldo;
+
+
+saldo = saldo * (1+tasaDiaria);
+
+
+
+let fechaDia = new Date(fecha);
+
+fechaDia.setDate(
+fecha.getDate()+dia
+);
+
+
+
+let gananciaDia =
+saldo-saldoAnterior;
+
+
+
+// Mostrar primeros 30 días y último día
+
+if(dia<=30 || dia==diasTotales){
+
+
+tabla += `
+
+<tr>
+
+<td>${dia}</td>
+
+<td>${fechaFormato(fechaDia)}</td>
+
+<td>${formato(saldo)}</td>
+
+<td>${formato(gananciaDia)}</td>
+
+</tr>
+
+`;
+
+}
+
+
+
+}
+
+
+
+resultadoFinal = saldo;
+
+gananciaFinal =
+saldo-capitalInicial;
+
+
+
+document.getElementById("inicial")
+.innerHTML=formato(capitalInicial);
+
+
+
+document.getElementById("ganancia")
+.innerHTML=formato(gananciaFinal);
+
+
+
+document.getElementById("final")
+.innerHTML=formato(resultadoFinal);
+
+
+
+document.getElementById("tabla")
+.innerHTML=tabla;
+
+
+
+}
+
+
+
+
+function whatsapp(){
+
+
+let mensaje =
+
+`📈 CapitalPlus Simulador
+
+💰 Capital inicial:
+${formato(capitalInicial)}
+
+📅 Fecha inicio:
+${fechaInicio}
+
+⏳ Plazo:
+${diasTotales} días
+
+📊 Rendimiento anual:
+13%
+
+💵 Ganancia estimada:
+${formato(gananciaFinal)}
+
+🏦 Saldo final:
+${formato(resultadoFinal)}
+
+*Simulación informativa.*`;
+
+
+
+let url =
+"https://wa.me/?text="
++
+encodeURIComponent(mensaje);
+
+
+
+window.open(url,"_blank");
+
+
+}
+
+
+
+calcular();
+
+
+</script><script>
+
+async function crearPDF(){
+
+
+const { jsPDF } = window.jspdf;
+
+
+let doc = new jsPDF();
+
+
+
+doc.setFontSize(18);
+
+doc.text("CapitalPlus Simulador",20,20);
+
+
+
+doc.setFontSize(12);
+
+
+doc.text(
+"Simulacion de crecimiento de capital",
+20,
+35
+);
+
+
+doc.text(
+"Capital inicial: " + formato(capitalInicial),
+20,
+50
+);
+
+
+doc.text(
+"Fecha inicio: " + fechaInicio,
+20,
+60
+);
+
+
+doc.text(
+"Plazo: " + diasTotales + " dias",
+20,
+70
+);
+
+
+doc.text(
+"Rendimiento anual: 13%",
+20,
+80
+);
+
+
+doc.text(
+"Ganancia estimada: " + formato(gananciaFinal),
+20,
+90
+);
+
+
+doc.text(
+"Saldo final: " + formato(resultadoFinal),
+20,
+100
+);
+
+
+
+doc.setFontSize(10);
+
+
+doc.text(
+"Los resultados son una simulacion matematica y no representan una garantia de rendimiento.",
+20,
+120
+);
+
+
+
+doc.save("CapitalPlus_Simulacion.pdf");
+
+
+}
+
+
+</script>
+
+
+</body>
+
+</html>
